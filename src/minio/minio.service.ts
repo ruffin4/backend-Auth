@@ -10,9 +10,12 @@ export class MinioService {
 
   constructor(
     @Inject('MINIO_CLIENT') private readonly minioClient: Client,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
   ) {
-    this.bucket = this.configService.get<string>('MINIO_BUCKET_NAME', 'auth-itdc');
+    this.bucket = this.configService.get<string>(
+      'MINIO_BUCKET_NAME',
+      'auth-itdc',
+    );
   }
 
   /**

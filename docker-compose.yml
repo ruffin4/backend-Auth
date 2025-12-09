@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  backend-app:
+    build: .
+    container_name: backend-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres-db
+      - minio-storage
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:mahefa2411@postgres-db:5432/backend_jackinot
+      MINIO_ENDPOINT: minio-storage
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_USE_SSL: "false"
+    networks:
+      - app-network
+    command: >
+      sh -c "
+      echo '⏳ Attente de MinIO...' &&
+      until curl -f http://localhost:9000/minio/health/live; do
+        sleep 2
+      done &&
+      echo '✅ MinIO prêt!' &&
+      echo '⏳ Attente de PostgreSQL...' &&
+      until pg_isready -h postgres-db -p 5432; do
+        sleep 2
+      done &&
+      echo '✅ PostgreSQL prêt!' &&
+      npm run start:prod
+      "
+
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: postgres-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mahefa2411
+      POSTGRES_DB: backend_jackinot
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # Assurez-vous que c'est un fichier
+    networks:
+      - app-network
+
+  minio-storage:
+    image: minio/minio:latest
+    container_name: minio-storage
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: mahefa123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - app-network
+
+volumes:
+  postgres-data:
+  minio-data:
+
+networks:
+  app-network:
+    driver: bridge
